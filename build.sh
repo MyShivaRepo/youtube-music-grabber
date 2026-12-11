@@ -31,6 +31,6 @@ case "$target" in
   silicon|intel|all) ;;
   *) echo "Usage : $0 [silicon|intel]" >&2; exit 1 ;;
 esac
-[ "$target" = intel ] || build arm64 aarch64 YouTubeMusicGrabber.dmg
+[ "$target" = intel ] || build arm64 aarch64 YouTubeMusicGrabber-Silicon.dmg
 [ "$target" = silicon ] || build x86_64 x86_64 YouTubeMusicGrabber-Intel.dmg
 ls -lh dist

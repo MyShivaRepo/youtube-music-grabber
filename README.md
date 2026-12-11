@@ -6,14 +6,14 @@ format `.m4a` dans le dossier `Musique`. Besoin : [exigences/besoin.md](exigence
 ## Télécharger
 
 [Dernière Release](https://github.com/MyShivaRepo/youtube-music-grabber/releases/latest) :
-dans la section **Assets**, prendre `YouTubeMusicGrabber.dmg` (Apple Silicon) ou
+dans la section **Assets**, prendre `YouTubeMusicGrabber-Silicon.dmg` (Apple Silicon) ou
 `YouTubeMusicGrabber-Intel.dmg` (Intel).
 
 ## Construire
 
     ./build.sh
 
-Les fichiers produits sont `dist/YouTubeMusicGrabber.dmg` (Apple Silicon) et
+Les fichiers produits sont `dist/YouTubeMusicGrabber-Silicon.dmg` (Apple Silicon) et
 `dist/YouTubeMusicGrabber-Intel.dmg` (Intel). Pour n'en construire qu'un :
 `./build.sh silicon` ou `./build.sh intel`.
 
