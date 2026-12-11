@@ -14,6 +14,9 @@ fonctionnalité principale est de récupérer des musiques sur YouTube.
    Application non notariée, à usage personnel.
 7. Une version Windows 10 et 11 (64 bits Intel ou AMD), livrée sous forme d’installateur `.exe`,
    avec les mêmes fonctions ; `yt-dlp`, `Deno` et `FFmpeg` y sont intégrés. Non signée.
+8. Un sélecteur de format : `.m4a` (audio, par défaut), `.mp3` (audio) ou `.mp4` (vidéo jusqu'à
+   1080p avec le son). Les trois sont enregistrés dans le dossier `Musique` ; `FFmpeg` est
+   intégré à toutes les versions.
 
 ## Cadre d'usage
 Réservée aux vidéos de l'utilisateur et aux contenus libres ou autorisés.
