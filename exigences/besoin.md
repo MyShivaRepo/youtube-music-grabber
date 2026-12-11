@@ -10,7 +10,8 @@ fonctionnalité principale est de récupérer des musiques sur YouTube.
 3. Audio enregistré au format `.m4a` dans le dossier `Musique`.
 4. Un bouton pour retrouver le fichier téléchargé dans le Finder.
 5. `yt-dlp` et `Deno` intégrés à l'application : rien d'autre à installer.
-6. Cible : macOS sur Apple Silicon. Application non notariée, à usage personnel.
+6. Cible : macOS 15 ou plus récent, avec un `.dmg` pour Apple Silicon et un autre pour Intel.
+   Application non notariée, à usage personnel.
 
 ## Cadre d'usage
 Réservée aux vidéos de l'utilisateur et aux contenus libres ou autorisés.
