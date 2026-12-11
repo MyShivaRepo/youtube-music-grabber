@@ -1,17 +1,36 @@
 #!/bin/bash
 # Construit l'application puis le fichier .dmg dans dist/.
+# Usage : ./build.sh            les deux versions
+#         ./build.sh intel      Intel seulement
+#         ./build.sh silicon    Apple Silicon seulement
 set -euo pipefail
 cd "$(dirname "$0")"
-[ -x vendor/deno/deno ] && [ -x vendor/yt-dlp/yt-dlp_macos ] || ./fetch-vendor.sh
-APP="build/dmg/YouTube Music Grabber.app"
-rm -rf build dist && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" dist
-swiftc -O -parse-as-library -target arm64-apple-macos15.0 \
-  Sources/*.swift -o "$APP/Contents/MacOS/YouTubeMusicGrabber"
-cp Info.plist "$APP/Contents/"
-cp -R vendor/yt-dlp vendor/deno "$APP/Contents/Resources/"
-codesign --force --sign - "$APP"
-codesign --verify --strict "$APP"
-ln -s /Applications build/dmg/Applications
-hdiutil create -quiet -volname "YouTube Music Grabber" -srcfolder build/dmg \
-  -format UDZO dist/YouTubeMusicGrabber.dmg
+for f in yt-dlp/yt-dlp_macos deno-aarch64/deno deno-x86_64/deno; do
+  [ -x "vendor/$f" ] || { ./fetch-vendor.sh; break; }
+done
+mkdir -p dist
+
+build() { # <architecture Swift> <architecture Deno> <nom du .dmg>
+  local root="build/$1" app="build/$1/YouTube Music Grabber.app"
+  rm -rf "$root" "dist/$3"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/deno"
+  swiftc -O -parse-as-library -target "$1-apple-macos15.0" \
+    Sources/*.swift -o "$app/Contents/MacOS/YouTubeMusicGrabber"
+  cp Info.plist "$app/Contents/"
+  cp -R vendor/yt-dlp "$app/Contents/Resources/"
+  cp "vendor/deno-$2/deno" "$app/Contents/Resources/deno/"
+  codesign --force --sign - "$app"
+  codesign --verify --strict "$app"
+  ln -s /Applications "$root/Applications"
+  hdiutil create -quiet -volname "YouTube Music Grabber" -srcfolder "$root" \
+    -format UDZO "dist/$3"
+}
+
+target="${1:-all}"
+case "$target" in
+  silicon|intel|all) ;;
+  *) echo "Usage : $0 [silicon|intel]" >&2; exit 1 ;;
+esac
+[ "$target" = intel ] || build arm64 aarch64 YouTubeMusicGrabber.dmg
+[ "$target" = silicon ] || build x86_64 x86_64 YouTubeMusicGrabber-Intel.dmg
 ls -lh dist
