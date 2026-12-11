@@ -3,6 +3,11 @@
 Application macOS (Apple Silicon) qui enregistre l'audio d'une vidéo YouTube au
 format `.m4a` dans le dossier `Musique`. Besoin : [exigences/besoin.md](exigences/besoin.md).
 
+## Télécharger
+
+[Release v1.0](https://github.com/MyShivaRepo/youtube-music-grabber/releases/tag/v1.0) :
+le fichier `YouTubeMusicGrabber.dmg` se trouve dans la section **Assets**.
+
 ## Construire
 
     ./build.sh
