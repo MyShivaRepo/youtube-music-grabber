@@ -32,7 +32,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Installation silencieuse et démarrage
         run: |
-          $setup = 'windows/dist/YouTubeMusicGrabber-Windows-Setup.exe'
+          $setup = 'windows/dist/YouTubeMusicGrabber-Windows.exe'
           $install = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=$env:RUNNER_TEMP\app" -Wait -PassThru
           if ($install.ExitCode) { throw "Installation : code $($install.ExitCode)" }
           $app = Start-Process "$env:RUNNER_TEMP\app\YouTubeMusicGrabber.exe" -PassThru
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: installateur
-          path: windows/dist/YouTubeMusicGrabber-Windows-Setup.exe
+          path: windows/dist/YouTubeMusicGrabber-Windows.exe
       - uses: actions/upload-artifact@v7
         with:
           name: fenetre

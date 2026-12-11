@@ -10,7 +10,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=dist
-OutputBaseFilename=YouTubeMusicGrabber-Windows-Setup
+OutputBaseFilename=YouTubeMusicGrabber-Windows
 Compression=lzma2
 SolidCompression=yes
 

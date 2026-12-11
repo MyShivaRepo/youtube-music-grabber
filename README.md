@@ -8,7 +8,7 @@ format `.m4a` dans le dossier `Musique`. Besoin : [exigences/besoin.md](exigence
 [Dernière Release](https://github.com/MyShivaRepo/youtube-music-grabber/releases/latest) :
 dans la section **Assets**, prendre `YouTubeMusicGrabber-Silicon.dmg` (Apple Silicon) ou
 `YouTubeMusicGrabber-Intel.dmg` (Intel). Sous Windows, prendre
-`YouTubeMusicGrabber-Windows-Setup.exe`.
+`YouTubeMusicGrabber-Windows.exe`.
 
 ## Construire
 
@@ -22,7 +22,7 @@ Les fichiers produits sont `dist/YouTubeMusicGrabber-Silicon.dmg` (Apple Silicon
 
 Elle est construite par GitHub Actions
 ([workflow](.github/workflows/windows.yml)), qui produit
-`YouTubeMusicGrabber-Windows-Setup.exe`. Le code est dans `windows/`.
+`YouTubeMusicGrabber-Windows.exe`. Le code est dans `windows/`.
 
 ## Licences
 
