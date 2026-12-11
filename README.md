@@ -7,7 +7,8 @@ format `.m4a` dans le dossier `Musique`. Besoin : [exigences/besoin.md](exigence
 
 [Dernière Release](https://github.com/MyShivaRepo/youtube-music-grabber/releases/latest) :
 dans la section **Assets**, prendre `YouTubeMusicGrabber-Silicon.dmg` (Apple Silicon) ou
-`YouTubeMusicGrabber-Intel.dmg` (Intel).
+`YouTubeMusicGrabber-Intel.dmg` (Intel). Sous Windows, prendre
+`YouTubeMusicGrabber-Windows-Setup.exe`.
 
 ## Construire
 
