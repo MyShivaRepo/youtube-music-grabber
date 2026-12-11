@@ -13,6 +13,10 @@ public sealed class MainForm : Form
         { Text = "Collez le lien d'une vidéo YouTube.", AutoSize = true, MaximumSize = new Size(320, 0) };
     private readonly Button show = new()
         { Text = "Afficher dans l'Explorateur", AutoSize = true, Visible = false, Anchor = AnchorStyles.Right };
+    private readonly RadioButton m4a = new() { Text = "M4A", AutoSize = true, Checked = true };
+    private readonly RadioButton mp3 = new() { Text = "MP3", AutoSize = true };
+    private readonly RadioButton mp4 = new() { Text = "MP4 (vidéo)", AutoSize = true };
+    private readonly FlowLayoutPanel formats = new() { AutoSize = true, Margin = new Padding(0, 4, 0, 4) };
     private CancellationTokenSource? running;
     private string? file;
 
@@ -21,7 +25,7 @@ public sealed class MainForm : Form
         Text = "YouTube Music Grabber";
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(540, 150);
+        ClientSize = new Size(540, 180);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -31,10 +35,13 @@ public sealed class MainForm : Form
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         grid.Controls.Add(link, 0, 0);
         grid.Controls.Add(action, 1, 0);
-        grid.Controls.Add(bar, 0, 1);
+        formats.Controls.AddRange([m4a, mp3, mp4]);
+        grid.Controls.Add(formats, 0, 1);
+        grid.SetColumnSpan(formats, 2);
+        grid.Controls.Add(bar, 0, 2);
         grid.SetColumnSpan(bar, 2);
-        grid.Controls.Add(status, 0, 2);
-        grid.Controls.Add(show, 1, 2);
+        grid.Controls.Add(status, 0, 3);
+        grid.Controls.Add(show, 1, 3);
         Controls.Add(grid);
         AcceptButton = action;
 
@@ -59,14 +66,24 @@ public sealed class MainForm : Form
         running = new CancellationTokenSource();
         action.Text = "Annuler";
         link.Enabled = false;
+        formats.Enabled = false;
         show.Visible = false;
         bar.Value = 0;
         status.Text = "Téléchargement en cours…";
         try
         {
-            var progress = new Progress<double>(v => bar.Value = Math.Clamp((int)(v * 1000), 0, 1000));
+            var format = mp3.Checked ? Format.Mp3 : mp4.Checked ? Format.Mp4 : Format.M4a;
+            CancellationTokenSource? current = running;
+            var progress = new Progress<double>(v =>
+            {
+                if (running != current) return;
+                bar.Value = Math.Clamp((int)(v * 1000), 0, 1000);
+                if (v >= 1 && format != Format.M4a) status.Text = "Conversion en cours…";
+            });
             var music = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
-            file = await engine.DownloadAsync(url, music, progress, running.Token);
+            file = await engine.DownloadAsync(url, format, music, progress, running.Token);
+            running.Token.ThrowIfCancellationRequested();
+            current = null;
             bar.Value = 1000;
             status.Text = "Enregistré dans Musique : " + Path.GetFileName(file);
             show.Visible = true;
@@ -87,6 +104,7 @@ public sealed class MainForm : Form
             running = null;
             action.Text = "Télécharger";
             link.Enabled = true;
+            formats.Enabled = true;
         }
     }
 }

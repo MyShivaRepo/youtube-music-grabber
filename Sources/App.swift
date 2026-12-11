@@ -3,6 +3,9 @@ import SwiftUI
 @MainActor
 final class Model: ObservableObject {
     @Published var link = ""
+    @Published var format = Format(rawValue: UserDefaults.standard.string(forKey: "format") ?? "") ?? .m4a {
+        didSet { UserDefaults.standard.set(format.rawValue, forKey: "format") }
+    }
     @Published var progress = 0.0
     @Published var busy = false
     @Published var status = "Collez le lien d'une vidéo YouTube."
@@ -21,10 +24,16 @@ final class Model: ObservableObject {
         progress = 0
         file = nil
         status = "Téléchargement en cours…"
+        let chosen = format
         Task {
             do {
-                let result = try await engine.download(url, to: music) { value in
-                    Task { @MainActor in self.progress = value }
+                let result = try await engine.download(url, as: chosen, to: music) { value in
+                    Task { @MainActor in
+                        self.progress = value
+                        if value >= 1, chosen != .m4a, self.busy, self.file == nil {
+                            self.status = "Conversion en cours…"
+                        }
+                    }
                 }
                 file = result
                 progress = 1
@@ -61,6 +70,12 @@ struct ContentView: View {
                         .disabled(model.link.isEmpty)
                 }
             }
+            Picker("Format", selection: $model.format) {
+                ForEach(Format.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .disabled(model.busy)
             ProgressView(value: model.progress)
             HStack(alignment: .top) {
                 Text(model.status)

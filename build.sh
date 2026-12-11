@@ -5,7 +5,8 @@
 #         ./build.sh silicon    Apple Silicon seulement
 set -euo pipefail
 cd "$(dirname "$0")"
-for f in yt-dlp/yt-dlp_macos deno-aarch64/deno deno-x86_64/deno; do
+for f in yt-dlp/yt-dlp_macos deno-aarch64/deno deno-x86_64/deno \
+         ffmpeg-aarch64/ffmpeg ffmpeg-aarch64/ffprobe ffmpeg-x86_64/ffmpeg ffmpeg-x86_64/ffprobe; do
   [ -x "vendor/$f" ] || { ./fetch-vendor.sh; break; }
 done
 mkdir -p dist
@@ -20,6 +21,7 @@ build() { # <architecture Swift> <architecture Deno> <nom du .dmg>
   cp THIRD-PARTY-LICENSES.md "$app/Contents/Resources/"
   cp -R vendor/yt-dlp "$app/Contents/Resources/"
   cp "vendor/deno-$2/deno" "$app/Contents/Resources/deno/"
+  cp -R "vendor/ffmpeg-$2" "$app/Contents/Resources/ffmpeg"
   codesign --force --sign - "$app"
   codesign --verify --strict "$app"
   ln -s /Applications "$root/Applications"

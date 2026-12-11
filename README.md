@@ -1,7 +1,7 @@
 # YouTube Music Grabber
 
-Application macOS (Apple Silicon et Intel, macOS 15 ou plus récent) et Windows 10/11 (64 bits) qui enregistre l'audio d'une vidéo YouTube au
-format `.m4a` dans le dossier `Musique`. Besoin : [exigences/besoin.md](exigences/besoin.md).
+Application macOS (Apple Silicon et Intel, macOS 15 ou plus récent) et Windows 10/11 (64 bits) qui enregistre une vidéo YouTube dans le dossier
+`Musique`, au format `.m4a` (audio), `.mp3` (audio) ou `.mp4` (vidéo, 1080p au plus). Besoin : [exigences/besoin.md](exigences/besoin.md).
 
 ## Télécharger
 

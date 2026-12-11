@@ -1,4 +1,3 @@
-import AVFoundation
 import Foundation
 
 struct EngineError: LocalizedError {
@@ -6,7 +5,29 @@ struct EngineError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-/// Pilote yt-dlp puis réemballe l'audio reçu dans un fichier .m4a standard.
+enum Format: String, CaseIterable, Identifiable, Sendable {
+    case m4a, mp3, mp4
+
+    var id: String { rawValue }
+    var label: String { self == .mp4 ? "MP4 (vidéo)" : rawValue.uppercased() }
+
+    /// Options yt-dlp propres à chaque format.
+    var arguments: [String] {
+        switch self {
+        case .m4a:
+            return ["-f", "bestaudio[ext=m4a][audio_channels<=2]/bestaudio[ext=m4a]"]
+        case .mp3:
+            return ["-f", "bestaudio[audio_channels<=2]/bestaudio",
+                    "-x", "--audio-format", "mp3", "--audio-quality", "0"]
+        case .mp4:
+            return ["-f", "bestvideo[vcodec^=avc1][height<=1080]+bestaudio[ext=m4a][audio_channels<=2]"
+                        + "/best[ext=mp4][height<=1080]",
+                    "--merge-output-format", "mp4"]
+        }
+    }
+}
+
+/// Pilote yt-dlp, puis range le fichier obtenu dans le dossier demandé.
 final class Engine: @unchecked Sendable {
     private let resources: URL
     private let lock = NSLock()
@@ -28,11 +49,18 @@ final class Engine: @unchecked Sendable {
     func cancel() {
         lock.withLock {
             cancelled = true
-            process?.terminate()
+            guard let process, process.isRunning else { return }
+            // FFmpeg est lancé par yt-dlp : l'arrêter aussi.
+            let children = Process()
+            children.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+            children.arguments = ["-TERM", "-P", String(process.processIdentifier)]
+            try? children.run()
+            children.waitUntilExit()
+            process.terminate()
         }
     }
 
-    func download(_ url: URL, to folder: URL,
+    func download(_ url: URL, as format: Format, to folder: URL,
                   progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let fm = FileManager.default
         let work = fm.temporaryDirectory.appendingPathComponent("ytmg-\(UUID().uuidString)")
@@ -41,14 +69,14 @@ final class Engine: @unchecked Sendable {
 
         let task = Process()
         task.executableURL = resources.appendingPathComponent("yt-dlp/yt-dlp_macos")
-        task.arguments = [
+        task.arguments = format.arguments + [
             "--ignore-config", "--no-playlist", "--no-colors", "--newline",
             "--js-runtimes", "deno:" + resources.appendingPathComponent("deno/deno").path,
-            "-f", "bestaudio[ext=m4a][audio_channels<=2]/bestaudio[ext=m4a]",
+            "--ffmpeg-location", resources.appendingPathComponent("ffmpeg").path,
+            "--embed-metadata",
             "--no-simulate", "--progress",
             "--progress-template", "download:PCT %(progress._percent_str)s",
             "--print", "before_dl:TITLE %(title)s",
-            "--print", "before_dl:ARTIST %(artist,uploader|)s",
             "-P", work.path, "-o", "audio.%(ext)s",
             "--", url.absoluteString,
         ]
@@ -62,15 +90,23 @@ final class Engine: @unchecked Sendable {
             process = task
         }
 
-        var title = "audio", artist = "", lastError = ""
+        var title = "audio", lastError = ""
+        // En MP4, l'image puis le son sont téléchargés : une seule barre pour les deux.
+        var stream = 0, previous = 0.0
         for try await line in pipe.fileHandleForReading.bytes.lines {
             if line.hasPrefix("PCT ") {
                 let text = line.dropFirst(4).trimmingCharacters(in: CharacterSet(charactersIn: " %"))
-                if let value = Double(text) { progress(value / 100) }
+                guard let percent = Double(text) else { continue }
+                let value = percent / 100
+                if format == .mp4 {
+                    if value < previous - 0.5 { stream = 1 }
+                    previous = value
+                    progress(stream == 0 ? value * 0.9 : 0.9 + value * 0.1)
+                } else {
+                    progress(value)
+                }
             } else if line.hasPrefix("TITLE ") {
                 title = String(line.dropFirst(6))
-            } else if line.hasPrefix("ARTIST ") {
-                artist = String(line.dropFirst(7))
             } else if line.hasPrefix("ERROR:") {
                 lastError = line
             }
@@ -78,46 +114,29 @@ final class Engine: @unchecked Sendable {
         task.waitUntilExit()
 
         if lock.withLock({ cancelled }) { throw CancellationError() }
-        let source = work.appendingPathComponent("audio.m4a")
+        let source = work.appendingPathComponent("audio.\(format.rawValue)")
         guard task.terminationStatus == 0, fm.fileExists(atPath: source.path) else {
             throw EngineError(message: lastError.isEmpty ? "Le téléchargement a échoué." : lastError)
         }
 
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        let destination = Self.freeName(for: title, in: folder)
-        try await Self.remux(source, to: destination, title: title, artist: artist)
+        let destination = Self.freeName(for: title, extension: format.rawValue, in: folder)
+        try fm.moveItem(at: source, to: destination)
         return destination
     }
 
     /// Nom de fichier sûr, sans écraser un fichier existant.
-    static func freeName(for title: String, in folder: URL) -> URL {
+    static func freeName(for title: String, extension ext: String, in folder: URL) -> URL {
         var base = title.components(separatedBy: CharacterSet(charactersIn: "/:\0")).joined(separator: "-")
         while base.hasPrefix(".") { base.removeFirst() }
         while base.utf8.count > 200 { base.removeLast() }
         if base.isEmpty { base = "audio" }
-        var candidate = folder.appendingPathComponent("\(base).m4a")
+        var candidate = folder.appendingPathComponent("\(base).\(ext)")
         var n = 2
         while FileManager.default.fileExists(atPath: candidate.path) {
-            candidate = folder.appendingPathComponent("\(base) (\(n)).m4a")
+            candidate = folder.appendingPathComponent("\(base) (\(n)).\(ext)")
             n += 1
         }
         return candidate
-    }
-
-    /// Copie la piste audio sans la ré-encoder, et ajoute titre et artiste.
-    static func remux(_ source: URL, to destination: URL, title: String, artist: String) async throws {
-        guard let export = AVAssetExportSession(asset: AVURLAsset(url: source),
-                                                presetName: AVAssetExportPresetPassthrough)
-        else { throw EngineError(message: "Conversion du fichier audio impossible.") }
-        export.metadata = [(AVMetadataIdentifier.commonIdentifierTitle, title),
-                           (AVMetadataIdentifier.commonIdentifierArtist, artist)]
-            .filter { !$0.1.isEmpty }
-            .map { identifier, value in
-                let item = AVMutableMetadataItem()
-                item.identifier = identifier
-                item.value = value as NSString
-                return item
-            }
-        try await export.export(to: destination, as: .m4a)
     }
 }

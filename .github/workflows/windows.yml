@@ -2,7 +2,7 @@ name: Windows
 
 on:
   push:
-    branches: [windows, main]
+    branches: [formats, main]
     paths: ['windows/**', '.github/workflows/windows.yml']
   workflow_dispatch:
 
@@ -53,4 +53,4 @@ jobs:
       # YouTube bloque souvent les serveurs : un échec ici ne bloque pas la construction.
       - name: Téléchargement réel (indicatif)
         continue-on-error: true
-        run: dotnet run --project windows/tests -c Release -- download "$env:RUNNER_TEMP\app\tools" "$env:RUNNER_TEMP\out" "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+        run: dotnet run --project windows/tests -c Release -- download "$env:RUNNER_TEMP\app\tools" "$env:RUNNER_TEMP\out" "https://www.youtube.com/watch?v=aqz-KE-bpKQ" M4a

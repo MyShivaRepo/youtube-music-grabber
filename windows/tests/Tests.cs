@@ -2,7 +2,7 @@ using System.Drawing.Imaging;
 using YouTubeMusicGrabber;
 
 // Tests check <image.png>                 vérifications locales et image de la fenêtre
-// Tests download <tools> <sortie> <lien>  téléchargement réel
+// Tests download <tools> <sortie> <lien> <M4a|Mp3|Mp4>  téléchargement réel
 static void Check(bool ok, string what)
 {
     if (!ok) throw new Exception("Échec : " + what);
@@ -11,7 +11,8 @@ static void Check(bool ok, string what)
 if (args[0] == "download")
 {
     var file = await new Engine(args[1]).DownloadAsync(
-        Engine.YouTubeUrl(args[3])!, args[2], new Progress<double>(), CancellationToken.None);
+        Engine.YouTubeUrl(args[3])!, Enum.Parse<Format>(args[4]), args[2],
+        new Progress<double>(), CancellationToken.None);
     Console.WriteLine(file);
     return;
 }
@@ -22,11 +23,11 @@ Check(Engine.YouTubeUrl("https://notyoutube.com/watch?v=abc") is null, "autre do
 Check(Engine.YouTubeUrl("--exec=calc") is null, "option déguisée");
 
 var folder = Directory.CreateTempSubdirectory().FullName;
-Check(Path.GetFileName(Engine.FreeName("a/b:c?", folder)) == "a-b-c-.m4a", "caractères interdits");
-Check(Path.GetFileName(Engine.FreeName("CON", folder)) == "_CON.m4a", "nom réservé");
-Check(Path.GetFileName(Engine.FreeName("..", folder)) == "audio.m4a", "nom vide");
+Check(Path.GetFileName(Engine.FreeName("a/b:c?", folder, "m4a")) == "a-b-c-.m4a", "caractères interdits");
+Check(Path.GetFileName(Engine.FreeName("CON", folder, "m4a")) == "_CON.m4a", "nom réservé");
+Check(Path.GetFileName(Engine.FreeName("..", folder, "m4a")) == "audio.m4a", "nom vide");
 File.WriteAllText(Path.Combine(folder, "x.m4a"), "");
-Check(Path.GetFileName(Engine.FreeName("x", folder)) == "x (2).m4a", "pas d'écrasement");
+Check(Path.GetFileName(Engine.FreeName("x", folder, "m4a")) == "x (2).m4a", "pas d'écrasement");
 
 var thread = new Thread(() =>
 {
