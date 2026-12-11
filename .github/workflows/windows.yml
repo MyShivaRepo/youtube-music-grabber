@@ -1,0 +1,56 @@
+name: Windows
+
+on:
+  push:
+    branches: [windows, main]
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Outils intégrés
+        run: ./windows/fetch-vendor.ps1
+      - name: Application
+        run: dotnet publish windows/app -c Release -r win-x64 --self-contained -o windows/publish
+      - name: Vérifications et image de la fenêtre
+        run: dotnet run --project windows/tests -c Release -- check "$env:GITHUB_WORKSPACE/fenetre.png"
+      - name: Installateur
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc windows/installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Installation silencieuse et démarrage
+        run: |
+          $setup = 'windows/dist/YouTubeMusicGrabber-Windows-Setup.exe'
+          $install = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/DIR=$env:RUNNER_TEMP\app" -Wait -PassThru
+          if ($install.ExitCode) { throw "Installation : code $($install.ExitCode)" }
+          $app = Start-Process "$env:RUNNER_TEMP\app\YouTubeMusicGrabber.exe" -PassThru
+          Start-Sleep 8
+          if ($app.HasExited) { throw 'L''application s''est arrêtée au démarrage' }
+          Stop-Process -Id $app.Id
+          & "$env:RUNNER_TEMP\app\tools\yt-dlp\yt-dlp.exe" --version
+          & "$env:RUNNER_TEMP\app\tools\deno\deno.exe" --version
+          & "$env:RUNNER_TEMP\app\tools\ffmpeg\ffmpeg.exe" -hide_banner -version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installateur
+          path: windows/dist/YouTubeMusicGrabber-Windows-Setup.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fenetre
+          path: fenetre.png
+      # YouTube bloque souvent les serveurs : un échec ici ne bloque pas la construction.
+      - name: Téléchargement réel (indicatif)
+        continue-on-error: true
+        run: dotnet run --project windows/tests -c Release -- download "$env:RUNNER_TEMP\app\tools" "$env:RUNNER_TEMP\out" "https://www.youtube.com/watch?v=aqz-KE-bpKQ"

@@ -1,6 +1,6 @@
 # YouTube Music Grabber
 
-Application macOS (Apple Silicon et Intel, macOS 15 ou plus récent) qui enregistre l'audio d'une vidéo YouTube au
+Application macOS (Apple Silicon et Intel, macOS 15 ou plus récent) et Windows 10/11 (64 bits) qui enregistre l'audio d'une vidéo YouTube au
 format `.m4a` dans le dossier `Musique`. Besoin : [exigences/besoin.md](exigences/besoin.md).
 
 ## Télécharger
@@ -17,10 +17,20 @@ Les fichiers produits sont `dist/YouTubeMusicGrabber-Silicon.dmg` (Apple Silicon
 `dist/YouTubeMusicGrabber-Intel.dmg` (Intel). Pour n'en construire qu'un :
 `./build.sh silicon` ou `./build.sh intel`.
 
+## Construire la version Windows
+
+Elle est construite par GitHub Actions
+([workflow](.github/workflows/windows.yml)), qui produit
+`YouTubeMusicGrabber-Windows-Setup.exe`. Le code est dans `windows/`.
+
+## Licences
+
+Voir [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
+
 ## Mettre à jour yt-dlp
 
 Si les téléchargements cessent de fonctionner : changer la version dans
-`fetch-vendor.sh`, puis lancer `./fetch-vendor.sh` et `./build.sh`.
+`fetch-vendor.sh` (et dans `windows/fetch-vendor.ps1`, avec son empreinte), puis lancer `./fetch-vendor.sh` et `./build.sh`.
 
 ## Usage autorisé
 

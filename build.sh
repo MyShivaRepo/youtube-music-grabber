@@ -17,6 +17,7 @@ build() { # <architecture Swift> <architecture Deno> <nom du .dmg>
   swiftc -O -parse-as-library -target "$1-apple-macos15.0" \
     Sources/*.swift -o "$app/Contents/MacOS/YouTubeMusicGrabber"
   cp Info.plist "$app/Contents/"
+  cp THIRD-PARTY-LICENSES.md "$app/Contents/Resources/"
   cp -R vendor/yt-dlp "$app/Contents/Resources/"
   cp "vendor/deno-$2/deno" "$app/Contents/Resources/deno/"
   codesign --force --sign - "$app"
