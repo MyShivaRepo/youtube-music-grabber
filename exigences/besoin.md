@@ -12,6 +12,8 @@ fonctionnalité principale est de récupérer des musiques sur YouTube.
 5. `yt-dlp` et `Deno` intégrés à l'application : rien d'autre à installer.
 6. Cible : macOS 15 ou plus récent, avec un `.dmg` pour Apple Silicon et un autre pour Intel.
    Application non notariée, à usage personnel.
+7. Une version Windows 10 et 11 (64 bits Intel ou AMD), livrée sous forme d’installateur `.exe`,
+   avec les mêmes fonctions ; `yt-dlp`, `Deno` et `FFmpeg` y sont intégrés. Non signée.
 
 ## Cadre d'usage
 Réservée aux vidéos de l'utilisateur et aux contenus libres ou autorisés.
